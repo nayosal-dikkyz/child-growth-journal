@@ -1,117 +1,83 @@
-# Project Requirements Document: codeguide-starter
-
----
+# Project Requirements Document (PRD)
 
 ## 1. Project Overview
 
-The **codeguide-starter** project is a boilerplate web application that provides a ready-made foundation for any web project requiring secure user authentication and a post-login dashboard. It sets up the common building blocks—sign-up and sign-in pages, API routes to handle registration and login, and a simple dashboard interface driven by static data. By delivering this skeleton, it accelerates development time and ensures best practices are in place from day one.
+**Child Growth Journal** is a simple, private web application that lets parents track their child’s milestones, memories, and growth over time. By combining secure user authentication, a clean timeline interface, and the ability to upload photos and videos, it solves the common problem of scattered or hard-to-find family memories. Instead of juggling folders on your phone or mixing up social media posts, you get one centralized, private space to record every giggle, first step, and birthday.
 
-This starter kit is being built to solve the friction developers face when setting up repeated common tasks: credential handling, session management, page routing, and theming. Key objectives include: 1) delivering a fully working authentication flow (registration & login), 2) providing a gated dashboard area upon successful login, 3) establishing a clear, maintainable project structure using Next.js and TypeScript, and 4) demonstrating a clean theming approach with global and section-specific CSS. Success is measured by having an end-to-end login journey in under 200 lines of code and zero runtime type errors.
-
----
+We’re building this because busy parents deserve an easy, secure way to document and revisit cherished moments without worrying about privacy or complicated setups. Our key objectives are: 1) seamless user signup and login, 2) reliable media upload and storage, 3) an intuitive dashboard that displays entries in chronological order, and 4) a fast, responsive experience on any device. Success means parents can make an entry in under 30 seconds, view past moments instantly, and trust that their data remains private.
 
 ## 2. In-Scope vs. Out-of-Scope
 
 ### In-Scope (Version 1)
-- User registration (sign-up) form with validation
-- User login (sign-in) form with validation
-- Next.js API routes under `/api/auth/route.ts` handling:
-  - Credential validation
-  - Password hashing (e.g., bcrypt)
-  - Session creation or JWT issuance
-- Protected dashboard pages under `/dashboard`:
-  - `layout.tsx` wrapping dashboard content
-  - `page.tsx` rendering static data from `data.json`
-- Global application layout in `/app/layout.tsx`
-- Basic styling via `globals.css` and `dashboard/theme.css`
-- TypeScript strict mode enabled
+- User authentication with email/password via Firebase Authentication.  
+- Personal dashboard showing a chronological or grid timeline of journal entries.  
+- Creating, editing, and deleting text-based journal entries.  
+- Photo and video uploads attached to each entry, stored in Firebase Storage.  
+- Metadata saved in Firestore (date, notes, media URLs).  
+- Responsive UI built with Next.js, Tailwind CSS, and shadcn/ui components.  
+- Light and dark mode support following system preferences.  
+- Real-time updates using Firestore listeners or SWR for fresh data without page reloads.
 
 ### Out-of-Scope (Later Phases)
-- Integration with a real database (PostgreSQL, MongoDB, etc.)
-- Advanced authentication flows (password reset, email verification, MFA)
-- Role-based access control (RBAC)
-- Multi-tenant or white-label theming
-- Unit, integration, or end-to-end testing suites
-- CI/CD pipeline and production deployment scripts
-
----
+- Social login (Google, Facebook, etc.).  
+- Sharing or exporting entries (PDF, social media).  
+- Advanced search, tagging, or filtering of entries.  
+- In-app video editing, cropping, or thumbnail generation.  
+- Offline mode or mobile-native app.  
+- Analytics or usage reporting dashboards.
 
 ## 3. User Flow
 
-A new visitor lands on the root URL and sees a welcome page with options to **Sign Up** or **Sign In**. If they choose Sign Up, they fill in their email, password, and hit “Create Account.” The form submits to `/api/auth/route.ts`, which hashes the password, creates a new user session or token, and redirects them to the dashboard. If any input is invalid, an inline error message explains the issue (e.g., “Password too short”).
+When a new user visits the app, they land on a sign-up page where they enter their email and password. After verifying their email, they’re taken to the main dashboard. The dashboard displays existing entries in chronological order, with small photo or video thumbnails and brief notes. A prominent “New Entry” button invites users to add a memory.
 
-Once authenticated, the user is taken to the `/dashboard` route. Here they see a sidebar or header defined by `dashboard/layout.tsx`, and the main panel pulls in static data from `data.json`. They can log out (if that control is present), but otherwise their entire session is managed by server-side cookies or tokens. Returning users go directly to Sign In, submit credentials, and upon success they land back on `/dashboard`. Any unauthorized access to `/dashboard` redirects back to Sign In.
-
----
+Clicking “New Entry” opens a form (either a modal or separate page) where the user picks a date, writes notes, and selects photo(s) or video(s). Upon hitting “Save,” the client uploads media via a Next.js API route to Firebase Storage, then writes an entry document in Firestore. Success redirects the user back to the dashboard, where the new entry instantly appears thanks to real-time listeners. Users can click an entry to view full details, edit text, replace media, or delete it.
 
 ## 4. Core Features
 
-- **Sign-Up Page (`/app/sign-up/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Sign-In Page (`/app/sign-in/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Authentication API (`/app/api/auth/route.ts`)**: Handles both registration and login based on HTTP method, integrates password hashing (bcrypt) and session or JWT logic.
-- **Global Layout (`/app/layout.tsx` + `globals.css`)**: Shared header, footer, and CSS resets across all pages.
-- **Dashboard Layout (`/app/dashboard/layout.tsx` + `dashboard/theme.css`)**: Sidebar or top nav for authenticated flows, section-specific styling.
-- **Dashboard Page (`/app/dashboard/page.tsx`)**: Reads `data.json`, renders it as cards or tables.
-- **Static Data Source (`/app/dashboard/data.json`)**: Example dataset to demo dynamic rendering.
-- **TypeScript Configuration**: `tsconfig.json` with strict mode and path aliases (if any).
-
----
+- **Authentication**: Sign up, sign in, password reset using Firebase Auth.  
+- **Dashboard & Timeline**: Chronological or grid view of entries, built with `Card` components.  
+- **Journal Entry Form**: Date picker, text notes, file inputs for photos/videos.  
+- **Media Upload**: Next.js API route using Firebase Admin SDK to store files in Firebase Storage.  
+- **Data Storage**: Firestore documents for each entry (`date`, `notes`, `mediaURLs`).  
+- **Real-Time Sync**: Firestore listeners or SWR for live UI updates.  
+- **Responsive & Theming**: Tailwind CSS + shadcn/ui, light/dark mode.  
+- **Error Handling**: User-friendly messages for upload failures, invalid files, or network issues.
 
 ## 5. Tech Stack & Tools
 
-- **Framework**: Next.js (App Router) for file-based routing, SSR/SSG, and API routes.
-- **Language**: TypeScript for type safety.
-- **UI Library**: React 18 for component-based UI.
-- **Styling**: Plain CSS via `globals.css` (global reset) and `theme.css` (sectional styling). Can easily migrate to CSS Modules or Tailwind in the future.
-- **Backend**: Node.js runtime provided by Next.js API routes.
-- **Password Hashing**: bcrypt (npm package).
-- **Session/JWT**: NextAuth.js or custom JWT logic (to be decided in implementation).
-- **IDE & Dev Tools**: VS Code with ESLint, Prettier extensions. Optionally, Cursor.ai for AI-assisted coding.
-
----
+- **Frontend**: Next.js (App Router) with TypeScript  
+- **UI Library**: `shadcn/ui` components + Tailwind CSS v4  
+- **Backend (Server-Side)**: Next.js API Routes written in TypeScript  
+- **Authentication**: Firebase Authentication (email/password)  
+- **Database**: Firestore (Firebase) for entry metadata  
+- **Storage**: Firebase Storage for photos and videos  
+- **Data Fetching**: SWR or React Query for client-side caching and real-time updates  
+- **Deployment**: Vercel for hosting, Docker for local development environment  
+- **IDE & Plugins**: VS Code with ESLint, Prettier, Tailwind CSS IntelliSense
 
 ## 6. Non-Functional Requirements
 
-- **Performance**: Initial page load under 200 ms on a standard broadband connection. API responses under 300 ms.
-- **Security**:
-  - HTTPS only in production.
-  - Proper CORS, CSRF protection for API routes.
-  - Secure password storage (bcrypt with salt).
-  - No credentials or secrets checked into version control.
-- **Scalability**: Structure must support adding database integration, caching layers, and advanced auth flows without rewiring core app.
-- **Usability**: Forms should give real-time feedback on invalid input. Layout must be responsive (mobile > 320 px).
-- **Maintainability**: Code must adhere to TypeScript strict mode. Linting & formatting enforced by ESLint/Prettier.
-
----
+- **Performance**: Initial dashboard load under 1 second on a 4G connection.  
+- **Security**: Firebase Security Rules to restrict reads/writes to authenticated user’s own data only. All API routes must validate user tokens.  
+- **Reliability**: 99.9% uptime on Vercel. Retry logic for transient upload failures.  
+- **Usability**: Entry creation flow in under 30 seconds. Clear error messages and form validations.  
+- **Accessibility**: WCAG 2.1 AA compliance (keyboard navigation, proper contrast, ARIA labels).
 
 ## 7. Constraints & Assumptions
 
-- **No Database**: Dashboard uses only `data.json`; real database integration is deferred.
-- **Node Version**: Requires Node.js >= 14.
-- **Next.js Version**: Built on Next.js 13+ App Router.
-- **Authentication**: Assumes availability of bcrypt or NextAuth.js at implementation time.
-- **Hosting**: Targets serverless or Node.js-capable hosting (e.g., Vercel, Netlify).
-- **Browser Support**: Modern evergreen browsers; no IE11 support required.
-
----
+- **Firebase Availability**: Requires active Firebase project with Auth, Firestore, and Storage enabled.  
+- **Modern Browser**: Assumes Chrome, Firefox, Safari, or Edge with ES6 support.  
+- **User Internet**: Users need an internet connection for real-time features and media uploads.  
+- **File Size Limits**: Browser-level checks to restrict file uploads to 10 MB per photo and 50 MB per video.
 
 ## 8. Known Issues & Potential Pitfalls
 
-- **Static Data Limitation**: `data.json` is only for demo. A real API or database will be needed to avoid stale data.
-  *Mitigation*: Define a clear interface for data fetching so swapping to a live endpoint is trivial.
-
-- **Global CSS Conflicts**: Using global styles can lead to unintended overrides.
-  *Mitigation*: Plan to migrate to CSS Modules or utility-first CSS in Phase 2.
-
-- **API Route Ambiguity**: Single `/api/auth/route.ts` handling both sign-up and sign-in could get complex.
-  *Mitigation*: Clearly branch on HTTP method (`POST /register` vs. `POST /login`) or split into separate files.
-
-- **Lack of Testing**: No test suite means regressions can slip in.
-  *Mitigation*: Build a minimal Jest + React Testing Library setup in an early iteration.
-
-- **Error Handling Gaps**: Client and server must handle edge cases (network failures, malformed input).
-  *Mitigation*: Define a standard error response schema and show user-friendly messages.
+- **Large Media Uploads**: Uploading big video files may time out. Mitigation: enforce client-side file size limits, show progress bars, and consider resumable uploads using Firebase SDK.  
+- **API Rate Limits**: Firestore and Storage have quotas. Mitigation: batch writes where possible and monitor usage.  
+- **CORS Errors**: Ensure Next.js API and Firebase Storage are correctly configured for CORS.  
+- **Security Rule Misconfigurations**: Overly permissive rules could expose data. Mitigation: write thorough tests for Firestore Security Rules.  
+- **Responsive Edge Cases**: Complex layouts might break on very small screens. Mitigation: test on multiple viewport sizes, use fluid CSS utilities.
 
 ---
 
-This PRD should serve as the single source of truth for the AI model or any developer generating the next set of technical documents: Tech Stack Doc, Frontend Guidelines, Backend Structure, App Flow, File Structure, and IDE Rules. It contains all functional and non-functional requirements with no ambiguity, enabling seamless downstream development.
+This PRD lays out all functional and technical details for **Child Growth Journal**’s first release. It provides a clear blueprint so an AI model can generate subsequent technical specs—frontend guidelines, backend structure, file organization, and testing plans—without any missing information or ambiguity.

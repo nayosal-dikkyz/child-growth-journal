@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -12,7 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { signUp } from "@/lib/auth-client";
+import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { useAuth } from "@/components/firebase-auth-provider";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 
 const signUpSchema = z.object({
@@ -35,7 +37,9 @@ export default function SignUpPage() {
     const [error, setError] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [success, setSuccess] = useState(false);
     const router = useRouter();
+    const { user } = useAuth();
 
     const form = useForm<SignUpForm>({
         resolver: zodResolver(signUpSchema),
@@ -47,24 +51,53 @@ export default function SignUpPage() {
         },
     });
 
+    // Redirect if already signed in
+    useEffect(() => {
+        if (user) {
+            router.push("/dashboard");
+        }
+    }, [user, router]);
+
     const onSubmit = async (data: SignUpForm) => {
         setIsLoading(true);
         setError("");
 
         try {
-            const result = await signUp.email({
-                email: data.email,
-                password: data.password,
-                name: data.name,
+            // Create user with email and password
+            const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+
+            // Update user profile with display name
+            await updateProfile(userCredential.user, {
+                displayName: data.name
             });
 
-            if (result.error) {
-                setError(result.error.message || "Sign up failed");
-            } else {
-                router.push("/dashboard");
+            // Send email verification
+            await sendEmailVerification(userCredential.user);
+
+            setSuccess(true);
+        } catch (err: any) {
+            console.error("Sign up error:", err);
+
+            // Handle specific Firebase auth errors
+            switch (err.code) {
+                case 'auth/email-already-in-use':
+                    setError("An account with this email already exists.");
+                    break;
+                case 'auth/invalid-email':
+                    setError("Invalid email address format.");
+                    break;
+                case 'auth/operation-not-allowed':
+                    setError("Email/password accounts are not enabled.");
+                    break;
+                case 'auth/weak-password':
+                    setError("Password is too weak. Please choose a stronger password.");
+                    break;
+                case 'auth/network-request-failed':
+                    setError("Network error. Please check your connection and try again.");
+                    break;
+                default:
+                    setError(err.message || "Sign up failed");
             }
-        } catch (err) {
-            setError("An unexpected error occurred");
         } finally {
             setIsLoading(false);
         }
@@ -73,20 +106,44 @@ export default function SignUpPage() {
     return (
         <div className="min-h-screen flex items-center justify-center bg-background px-4 py-8">
             <Card className="w-full max-w-md">
-                <CardHeader className="text-center">
-                    <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
-                    <CardDescription>
-                        Enter your details to create a new account
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                            {error && (
-                                <Alert variant="destructive">
-                                    <AlertDescription>{error}</AlertDescription>
-                                </Alert>
-                            )}
+                {success ? (
+                    <>
+                        <CardHeader className="text-center">
+                            <CardTitle className="text-2xl font-bold text-green-600">Account Created!</CardTitle>
+                            <CardDescription>
+                                Your account has been created successfully. Please check your email for verification before signing in.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="text-center">
+                            <div className="space-y-4">
+                                <div className="text-sm text-muted-foreground">
+                                    We've sent a verification email to <strong>{form.getValues('email')}</strong>
+                                </div>
+                                <Button
+                                    className="w-full"
+                                    onClick={() => router.push('/sign-in')}
+                                >
+                                    Go to Sign In
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </>
+                ) : (
+                    <>
+                        <CardHeader className="text-center">
+                            <CardTitle className="text-2xl font-bold">Create Account</CardTitle>
+                            <CardDescription>
+                                Enter your details to create a new account
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Form {...form}>
+                                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                                    {error && (
+                                        <Alert variant="destructive">
+                                            <AlertDescription>{error}</AlertDescription>
+                                        </Alert>
+                                    )}
                             
                             <FormField
                                 control={form.control}
@@ -208,16 +265,18 @@ export default function SignUpPage() {
                                 )}
                             </Button>
                         </form>
-                    </Form>
-                </CardContent>
-                <CardFooter className="text-center">
-                    <p className="text-sm text-muted-foreground">
-                        Already have an account?{" "}
-                        <Link href="/sign-in" className="font-medium text-primary hover:underline">
-                            Sign in
-                        </Link>
-                    </p>
-                </CardFooter>
+                            </Form>
+                        </CardContent>
+                        <CardFooter className="text-center">
+                            <p className="text-sm text-muted-foreground">
+                                Already have an account?{" "}
+                                <Link href="/sign-in" className="font-medium text-primary hover:underline">
+                                    Sign in
+                                </Link>
+                            </p>
+                        </CardFooter>
+                    </>
+                )}
             </Card>
         </div>
     );

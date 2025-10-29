@@ -1,180 +1,129 @@
 # Frontend Guideline Document
 
-This document explains, in simple terms, how the frontend of the `codeguide-starter` project is structured, styled, and built. Anyone—technical or not—can read this and understand which tools are used, how components fit together, and what practices keep the app fast, reliable, and easy to maintain.
-
----
+This document outlines the frontend setup, architecture, and best practices for the Child Growth Journal project. It’s written in everyday language so that anyone—whether you’re a developer or not—can get a clear picture of how the frontend works and why.
 
 ## 1. Frontend Architecture
 
-**Core Frameworks and Libraries**
-- **Next.js (App Router)**: A React-based framework that provides file-based routing, server-side rendering (SSR), static site generation (SSG), and built-in API endpoints all in one project.
-- **React 18**: The library for building user interfaces using components and hooks.
-- **TypeScript**: A superset of JavaScript that adds static types, helping catch errors early and making the code easier to understand and refactor.
+**Frameworks and Libraries**
+- **Next.js (App Router)**: Our main framework. It handles routing, server-side rendering (SSR), static site generation (SSG), and API routes all in one.  
+- **TypeScript**: Gives us type safety, so we catch errors early and keep our data structures consistent (for example, every journal entry always has a `date`, `notes`, and `mediaURL`).  
+- **shadcn/ui**: A lightweight UI component library built on top of Tailwind CSS. It provides ready-made components (cards, dialogs, buttons) that we can customize.  
+- **Tailwind CSS (v4)**: A utility-first CSS framework. It keeps our styles consistent and eliminates the need to write custom CSS for every small thing.
 
-**How It’s Organized**
-- The `app/` folder holds all pages and layouts. Each URL path corresponds to a folder:
-  - `/app/sign-in` and `/app/sign-up` for authentication pages.
-  - `/app/dashboard` for the protected user area.
-  - API routes live under `/app/api/auth/route.ts`.
-- Each route folder contains:
-  - `page.tsx` (the UI for that page)
-  - `layout.tsx` (wrapping structure, like headers or sidebars)
-  - Styles (e.g., `theme.css` in the dashboard).
-
-**Why This Works**
-- **Scalability**: Adding new pages or features means creating new folders with their own layouts and pages. You don’t have to touch a central router file.
-- **Maintainability**: Code is separated by feature. Backend logic (API routes) lives alongside the frontend code for that feature, reducing context-switching.
-- **Performance**: Next.js pre-renders pages where possible and splits code by route, so users download only what’s needed.
-
----
+**How This Supports Scalability, Maintainability, and Performance**
+- **Scalability**: Next.js lets us break the app into pages and API routes, so we can add new features (like a `journal/new` page) without touching existing code.  
+- **Maintainability**: Component-based design (via React and shadcn/ui) means each piece of UI lives in its own file. If you need to tweak the photo uploader, you only touch `PhotoUploader.tsx`.  
+- **Performance**: Next.js’s SSR, static generation, and the built-in `<Image>` component optimize page load speed. Tailwind CSS’s small final bundle and on-demand style generation keep CSS payloads minimal.
 
 ## 2. Design Principles
 
-1. **Usability**: Forms give instant feedback. Buttons and links are clearly labeled.
-2. **Accessibility**: Semantic HTML, proper color contrast, and focus outlines ensure people using screen readers or keyboards can navigate easily.
-3. **Responsiveness**: Layouts adapt from mobile (320px) up to large desktop screens. CSS media queries ensure content resizes and stacks neatly.
-4. **Consistency**: Shared global layout and styling mean pages look and feel like part of the same app.
+- **Simplicity & Usability**: The UI is clean and distraction-free. Parents can focus on adding notes and images without wading through menus.  
+- **Accessibility**: We follow WCAG guidelines—semantic HTML, proper ARIA labels on dialogs and inputs, and high-contrast text colors.  
+- **Responsiveness**: The design adapts to phones, tablets, and desktops. Cards stack vertically on mobile and form elements resize gracefully.  
+- **Consistency**: With a shared Tailwind configuration and theme tokens, every button, input, and heading looks and feels the same throughout the app.
 
-**How We Apply Them**
-- Form fields use `aria-*` attributes and visible labels.
-- Error messages appear inline under inputs.
-- Navigation elements (header, sidebar) appear in every layout.
-- Breakpoints at 480px, 768px, and 1024px guide responsive adjustments.
-
----
+### Applying These Principles
+- All form fields include labels and error messages.  
+- Interactive elements (buttons, links) have visible focus states.  
+- Layouts use Flexbox and Grid utilities from Tailwind to adjust seamlessly across screen sizes.
 
 ## 3. Styling and Theming
 
-**Approach**
-- **Global Styles (`globals.css`)**: Resets, base typography, and common utility classes.
-- **Section Styles (`theme.css` in dashboard)**: Styles specific to the dashboard area (colors, layouts).
-- We follow a **BEM-inspired naming** for classes when writing new CSS to avoid conflicts and keep selectors clear.
-
-**Visual Style**: Modern flat design with subtle shadows for depth. Clear spacing and large touch targets on mobile.
-
-**Color Palette**
-- **Primary Blue**: #1E90FF  (buttons, highlights)
-- **Secondary Navy**: #2C3E50  (header, sidebar background)
-- **Accent Cyan**: #00CEC9  (links, hover states)
-- **Neutral Light**: #F8F9FA  (page backgrounds)
-- **Neutral Dark**: #2D3436  (text, icons)
-
-**Font**
-- **Inter** (sans-serif): Clean, modern, highly legible on screens. Fallback to system fonts like `-apple-system, BlinkMacSystemFont, sans-serif`.
+**Styling Approach**
+- **Methodology**: We use Tailwind CSS classes directly in markup—no custom BEM naming is needed.  
+- **Pre-processor**: None—Tailwind handles everything.  
 
 **Theming**
-- To keep a consistent look, all colors and font sizes are defined in CSS variables in `globals.css`:
-  ```css
-  :root {
-    --color-primary: #1E90FF;
-    --color-secondary: #2C3E50;
-    --color-accent: #00CEC9;
-    --color-bg: #F8F9FA;
-    --color-text: #2D3436;
-    --font-family: 'Inter', sans-serif;
-  }
-  ```
-- Components consume these variables for backgrounds, borders, and text.
+- We support **light** and **dark** modes by leveraging Tailwind’s `dark:` variants. The app follows the user’s system preference by default, but users can toggle modes in settings (to be built).  
 
----
+**Visual Style**
+- **Modern Flat Design**: Simple shapes, minimal shadows, smooth rounded corners.  
+- **Subtle Glassmorphism on Cards** (optional enhancement): A very light backdrop blur behind cards for a soft, layered look.  
+
+**Color Palette**  
+```txt
+Primary:    #5A67D8  (Indigo 600)
+Secondary:  #F6E05E  (Yellow 300)
+Accent:     #68D391  (Green 400)
+Background Light: #F7FAFC  (Gray 50)
+Background Dark:  #1A202C  (Gray 900)
+Text Dark:        #2D3748  (Gray 800)
+Text Light:       #EDF2F7  (Gray 100)
+Error:            #E53E3E  (Red 600)
+```  
+
+**Fonts**
+- **Headings**: Poppins (Google Fonts), weight 600–700 for a friendly, readable look.  
+- **Body**: Inter (Google Fonts), weight 400–500 for clear text at small sizes.
 
 ## 4. Component Structure
 
-**File Layout**
-- `/app` (top-level folder)
-  - `layout.tsx`: Global wrapper (nav, footer).
-  - `page.tsx`: Landing or redirect logic.
-  - `/sign-in`, `/sign-up`, `/dashboard`, `/api/auth`
-    - Each has its own `layout.tsx` and `page.tsx`.
-- **Common Components**: Put reusable UI pieces (buttons, inputs, cards) into a `/components` folder at the project root.
+**Organization**
+- **`/components/ui`**: Reusable building blocks from shadcn/ui (Buttons, Cards, Dialogs).  
+- **`/components/journal`**: App-specific components like `JournalEntryCard.tsx`, `PhotoUploader.tsx`, and `EntryForm.tsx`.  
 
-**Reusability & Encapsulation**
-- Components are self-contained: each has its own styles (class names scoped to BEM) and behavior.
-- Shared logic (e.g., API calls) lives in `/lib` or `/hooks` so pages import only what they need.
-
-**Benefits**
-- **Easier Maintenance**: Fix a bug in one button component, and it updates everywhere.
-- **Better Team Collaboration**: Developers can own specific components or pages without stepping on each other’s code.
-
----
+**Reusability and Maintainability**
+- Each component has its own folder and an accompanying CSS module or Tailwind utilities.  
+- Shared logic (e.g., common props, types) lives in `/components/ui` or a `types.ts` file.  
+- Props interfaces are defined with TypeScript to ensure each component gets what it expects.
 
 ## 5. State Management
 
-**Current Approach**
-- **Local State**: React `useState` and `useEffect` for form values, loading flags, and error messages.
-- **Server State**: Fetch data (e.g., dashboard JSON) directly in page components or using React Server Components.
+**Authentication State**
+- Managed by a React Context called `AuthContext`. It wraps the app in `_app.tsx` (or the top-level layout) and provides `user`, `signIn`, `signOut` methods.  
 
-**Sharing State**
-- **React Context**: A simple auth context (`AuthContext`) holds the user’s session info, login/logout methods, and makes it available to any component.
-  - Located in `/context/AuthContext.tsx`.
+**Data Fetching & Cache**
+- We use **SWR** (Stale-While-Revalidate) to fetch journal entries from Firestore. SWR handles caching, revalidation, and real-time updates when paired with Firestore listeners.  
 
-**Future Growth**
-- If complexity grows (deeply nested data, multiple user roles), consider:
-  - **Redux Toolkit** or **Zustand** for centralized state.
-  - Query libraries like **React Query** or **SWR** for caching and re-fetch logic.
-
----
+**Local UI State**
+- Controlled inside components using React’s `useState` and `useReducer` (for complex forms).  
 
 ## 6. Routing and Navigation
 
-**Routing Library**
-- Built into **Next.js App Router**. Each folder under `/app` becomes a route automatically.
-- Layouts (`layout.tsx`) and pages (`page.tsx`) are colocated for that route.
+**Routing**
+- Powered by **Next.js App Router** (`/app` directory).  
+- Pages and layouts are file-based:  
+  - `/app/layout.tsx` holds the global layout (header, footer).  
+  - `/app/dashboard/page.tsx` shows the journal timeline.  
+  - `/app/journal/new/page.tsx` contains the form for new entries.  
 
-**Protected Pages**
-- The dashboard’s `layout.tsx` checks for a valid session (via cookie or context). If missing, it issues a server-side redirect to `/sign-in`.
-
-**Navigation Structure**
-- **Header**: Present in global layout with the app logo and conditional Sign In/Sign Out links.
-- **Sidebar**: Included in `dashboard/layout.tsx` with links to dashboard sections (expandable in future).
-
----
+**Navigation**
+- A top navigation bar with links to Dashboard, New Entry, and Settings (future).  
+- Protected routes: The Dashboard and Journal pages are wrapped in an `AuthGuard` component to redirect unauthenticated users to `/login`.
 
 ## 7. Performance Optimization
 
-1. **Code Splitting**: Next.js automatically breaks code by route. Users only load JS needed for the current page.
-2. **Lazy Loading**: For large components (charts, maps), wrap with `next/dynamic` to load them only when needed.
-3. **Image Optimization**: Use Next.js `<Image>` component to serve responsive, compressed images.
-4. **Caching**:
-   - Static assets (CSS, fonts) use long cache headers.
-   - API responses can be cached or ISR (Incremental Static Regeneration) applied.
-5. **Minification & Compression**: Next.js production builds automatically minify JS and CSS, and enable Brotli/Gzip on the CDN.
-
-These steps ensure fast page loads and smooth interactions.
-
----
+- **Lazy Loading**: Use dynamic `import()` for heavy components (e.g., media viewers).  
+- **Code Splitting**: Next.js automatically splits code by route.  
+- **Image Optimization**: Use Next.js’s `<Image>` component with `loading="lazy"`.  
+- **Asset Optimization**: Tailwind CSS purges unused styles in production.  
+- **Memoization**: Use `React.memo` and `useMemo` for expensive calculations or large lists.
 
 ## 8. Testing and Quality Assurance
 
-**Unit Tests**
-- **Jest** + **React Testing Library** for components and utility functions.
-- Example: test that the Sign In form shows an error message when fields are empty.
+**Unit Testing**
+- **Jest** + **React Testing Library** for component tests.  
+- Write tests for critical components like `PhotoUploader` (file validation) and `JournalEntryCard` (renders data correctly).  
 
-**Integration Tests**
-- Combine multiple components and hooks; test API calls with **msw** (Mock Service Worker).
+**Integration Testing**
+- Jest with mocks for Firebase SDK to test data fetching and form submissions.  
 
-**End-to-End (E2E) Tests**
-- **Cypress** or **Playwright** to simulate real user flows: signing up, logging in, and viewing the dashboard.
+**End-to-End Testing**
+- **Playwright** or **Cypress** to simulate the full user flow:  
+  1) Sign up / sign in  
+  2) Fill out and submit a new entry (including photo or video upload)  
+  3) See the new entry appear on the Dashboard  
 
-**Linting & Formatting**
-- **ESLint** enforces code style and catches common bugs.
-- **Prettier** applies consistent formatting.
-- **Git Hooks** (via Husky) run linting/tests before each commit.
-
-**Continuous Integration (CI)**
-- **GitHub Actions** runs tests and lint on each pull request, preventing regressions.
-
----
+**Continuous Integration**
+- GitHub Actions runs linting, type checks, unit tests, and E2E tests on every pull request.
 
 ## 9. Conclusion and Overall Frontend Summary
 
-The `codeguide-starter` frontend is built on modern, well-established tools—Next.js, React, and TypeScript—and follows clear principles around usability, accessibility, and maintainability. Its file-based structure, component-driven approach, and CSS-variable theming keep things organized and consistent.
+The Child Growth Journal’s frontend is built for clarity, speed, and ease of use. By combining Next.js’s powerful App Router with TypeScript, Tailwind CSS, and shadcn/ui, we get a solid, scalable foundation. Swapping in Firebase Authentication, Firestore, and Storage ensures user data and media stay private and safe.  
 
-Key takeaways:
-- **Scalable Structure**: Add new features by creating new folders under `app/` without touching a central router.
-- **Component Reuse**: Shared UI pieces live in one place, making updates quick and error-free.
-- **Simple Styling**: Global and section-specific CSS, underpinned by CSS variables, ensures a unified look.
-- **Smooth Performance**: Next.js automatic optimizations plus best practices like lazy loading and caching.
-- **Quality Assurance**: A testing plan that covers unit, integration, and E2E scenarios, enforced by CI.
+Our design principles—simplicity, accessibility, and responsiveness—guide every decision, from color choices to component structure. State management with React Context and SWR keeps data flows predictable, while Next.js’s routing and performance features deliver a fast, polished experience.  
 
-With these guidelines, any developer coming into the project can understand how the pieces fit together, how to follow existing patterns, and how to keep the app fast, reliable, and easy to grow.
+With thorough testing in place and a clear architecture, any developer can confidently extend this project: add new features, tweak the look, or integrate additional services. This guideline should leave no questions unanswered about how the frontend is set up and why it’s organized the way it is. Enjoy building the memory-keeping tool parents will love!  
+
+---  
+*Last updated: [Date]*

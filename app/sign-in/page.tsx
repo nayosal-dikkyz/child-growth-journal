@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { signIn } from "@/lib/auth-client";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { useAuth } from "@/components/firebase-auth-provider";
 import { Loader2 } from "lucide-react";
 
 export default function SignInPage() {
@@ -17,6 +19,14 @@ export default function SignInPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState("");
     const router = useRouter();
+    const { user } = useAuth();
+
+    // Redirect if already signed in
+    useEffect(() => {
+        if (user) {
+            router.push("/dashboard");
+        }
+    }, [user, router]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -24,18 +34,38 @@ export default function SignInPage() {
         setError("");
 
         try {
-            const result = await signIn.email({
-                email,
-                password,
-            });
+            const userCredential = await signInWithEmailAndPassword(auth, email, password);
 
-            if (result.error) {
-                setError(result.error.message || "Sign in failed");
-            } else {
-                router.push("/dashboard");
+            // Check if email is verified
+            if (!userCredential.user.emailVerified) {
+                setError("Please verify your email before signing in. Check your inbox for verification email.");
+                return;
             }
-        } catch (err) {
-            setError("An unexpected error occurred");
+
+            router.push("/dashboard");
+        } catch (err: any) {
+            console.error("Sign in error:", err);
+
+            // Handle specific Firebase auth errors
+            switch (err.code) {
+                case 'auth/user-not-found':
+                    setError("No account found with this email address.");
+                    break;
+                case 'auth/wrong-password':
+                    setError("Incorrect password. Please try again.");
+                    break;
+                case 'auth/invalid-email':
+                    setError("Invalid email address format.");
+                    break;
+                case 'auth/user-disabled':
+                    setError("This account has been disabled.");
+                    break;
+                case 'auth/too-many-requests':
+                    setError("Too many failed attempts. Please try again later.");
+                    break;
+                default:
+                    setError(err.message || "Sign in failed");
+            }
         } finally {
             setIsLoading(false);
         }

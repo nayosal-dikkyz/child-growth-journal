@@ -1,116 +1,148 @@
-# Security Guidelines for codeguide-starter
+# Security Guidelines for Child Growth Journal
 
-This document defines mandatory security principles and implementation best practices tailored to the **codeguide-starter** repository. It aligns with Security-by-Design, Least Privilege, Defense-in-Depth, and other core security tenets. All sections reference specific areas of the codebase (e.g., `/app/api/auth/route.ts`, CSS files, environment configuration) to ensure practical guidance.
+This document outlines the security-by-design principles and practical controls you must implement when building and deploying the Child Growth Journal application. It aligns with industry best practices to ensure confidentiality, integrity, and availability of user data (especially sensitive media and PII).
 
 ---
 
-## 1. Security by Design
+## 1. Security Principles
 
-• Embed security from day one: review threat models whenever adding new features (e.g., new API routes, data fetching).
-• Apply “secure defaults” in Next.js configuration (`next.config.js`), enabling strict mode and disabling debug flags in production builds.
-• Maintain a security checklist in your PR template to confirm that each change has been reviewed against this guideline.
+• Security by Design: Integrate security into every phase—from architecture to deployment.
+• Least Privilege: Grant only the minimal permissions required.
+• Defense in Depth: Layer controls so that a single failure does not compromise the system.
+• Fail Securely: On errors, deny access and avoid exposing internal details.
+• Secure Defaults: Ship with the most restrictive settings and require explicit opt-in for relaxed behavior.
 
 ---
 
 ## 2. Authentication & Access Control
 
-### 2.1 Password Storage
-- Use **bcrypt** (or Argon2) with a per-user salt to hash passwords in `/app/api/auth/route.ts`.
-- Enforce a strong password policy on both client and server: minimum 12 characters, mixed case, numbers, and symbols.
+### 2.1 Firebase Authentication
+• Use Firebase Auth (email/password, social logins) to handle sign-up, sign-in, password resets, and session management.  
+• Enforce strong password policies: minimum length 8+, uppercase, lowercase, number, symbol.  
+• Enable MFA (e.g., SMS or TOTP) for increased account security.  
 
-### 2.2 Session Management
-- Issue sessions via Secure, HttpOnly, SameSite=strict cookies. Do **not** expose tokens to JavaScript.
-- Implement absolute and idle timeouts. For example, invalidate sessions after 30 minutes of inactivity.
-- Protect against session fixation by regenerating session IDs after authentication.
+### 2.2 Session & Token Security
+• All tokens (ID tokens, refresh tokens) must be stored in HttpOnly, Secure, SameSite=strict cookies.  
+• Implement short-lived ID tokens and handle token refresh on the server-side.  
+• Revoke tokens on sign-out and on sensitive profile changes.  
 
-### 2.3 Brute-Force & Rate Limiting
-- Apply rate limiting at the API layer (e.g., using `express-rate-limit` or Next.js middleware) on `/api/auth` to throttle repeated login attempts.
-- Introduce exponential backoff or temporary lockout after N failed attempts.
-
-### 2.4 Role-Based Access Control (Future)
-- Define user roles in your database model (e.g., `role = 'user' | 'admin'`).
-- Enforce server-side authorization checks in every protected route (e.g., in `dashboard/layout.tsx` loader functions).
+### 2.3 Role-Based Access Control (RBAC)
+• Define at least two roles: `user` (standard parent) and `admin` (system administrator).  
+• Enforce RBAC on every Cloud Function and API Route—verify the user’s role in the request context before proceeding.  
 
 ---
 
-## 3. Input Handling & Processing
+## 3. Input Handling & File Uploads
 
-### 3.1 Validate & Sanitize All Inputs
-- On **client** (`sign-up/page.tsx`, `sign-in/page.tsx`): perform basic format checks (email regex, password length).
-- On **server** (`/app/api/auth/route.ts`): re-validate inputs with a schema validator (e.g., `zod`, `Joi`).
-- Reject or sanitize any unexpected fields to prevent injection attacks.
+### 3.1 Client-Side Validation
+• Restrict selectable file types to approved MIME types (`image/jpeg`, `image/png`, `video/mp4`).  
+• Enforce size limits (e.g., max 5 MB for images, 50 MB for videos).  
 
-### 3.2 Prevent Injection
-- If you introduce a database later, always use parameterized queries or an ORM (e.g., Prisma) rather than string concatenation.
-- Avoid dynamic `eval()` or template rendering with unsanitized user input.
+### 3.2 Server-Side Validation
+• In Next.js API Route `/api/journal/upload`, re-validate file type, extension, and size.  
+• Reject any request that fails validation with a generic error message (avoid detailed stack traces).  
 
-### 3.3 Safe Redirects
-- When redirecting after login or logout, validate the target against an allow-list to prevent open redirects.
+### 3.3 Secure Storage
+• Use Firebase Storage with bucket-level security rules:
+  - Users can only upload under `/users/{uid}/…` and read their own files.  
+  - Deny all public writes or reads by default.  
+• Sanitize file names (e.g., UUID-based naming) to prevent path traversal or collisions.  
 
 ---
 
 ## 4. Data Protection & Privacy
 
-### 4.1 Encryption & Secrets
-- Enforce HTTPS/TLS 1.2+ for all front-end ↔ back-end communications.
-- Never commit secrets—use environment variables and a secrets manager (e.g., AWS Secrets Manager, Vault).
+### 4.1 Data in Transit
+• Enforce HTTPS/TLS 1.2+ for all client–server and server–storage communications.  
+• Redirect HTTP requests to HTTPS at the CDN or load-balancer level.  
 
-### 4.2 Sensitive Data Handling
-- Do ​not​ log raw passwords, tokens, or PII in server logs. Mask or redact any user identifiers.
-- If storing PII in `data.json` or a future database, classify it and apply data retention policies.
+### 4.2 Data at Rest
+• Rely on Firebase’s built-in encryption-at-rest for Firestore and Storage.  
+• For additional PII fields in Firestore (e.g., email), consider application-level encryption before persistence.  
+
+### 4.3 Secrets Management
+• Do not commit Firebase service account JSON, API keys, or other credentials to source control.  
+• Use environment variables managed by Vercel or a secrets manager (e.g., AWS Secrets Manager) for server-side config.  
 
 ---
 
 ## 5. API & Service Security
 
-### 5.1 HTTPS Enforcement
-- In production, redirect all HTTP traffic to HTTPS (e.g., via Vercel’s redirect rules or custom middleware).
+### 5.1 Next.js API Routes
+• Authenticate every request via Firebase Admin SDK (`verifyIdToken`).  
+• Implement rate limiting (e.g., 100 requests/min per IP) using middleware to mitigate brute-force or DoS.  
+• Validate all JSON payloads with a schema (e.g., `zod`) to guard against injection attacks.  
 
-### 5.2 CORS
-- Configure `next.config.js` or API middleware to allow **only** your front-end origin (e.g., `https://your-domain.com`).
-
-### 5.3 API Versioning & Minimal Exposure
-- Version your API routes (e.g., `/api/v1/auth`) to handle future changes without breaking clients.
-- Return only necessary fields in JSON responses; avoid leaking internal server paths or stack traces.
+### 5.2 CORS & CSRF
+• Configure CORS to allow only your production and staging domains.  
+• Protect state-changing POST/PUT/DELETE endpoints with CSRF tokens stored in cookies and verified per request.  
 
 ---
 
 ## 6. Web Application Security Hygiene
 
-### 6.1 CSRF Protection
-- Use anti-CSRF tokens for any state-changing API calls. Integrate Next.js CSRF middleware or implement synchronizer tokens stored in cookies.
+### 6.1 Content Security Policy (CSP)
+• Enforce a strict CSP header:
+  ```
+  Content-Security-Policy:
+    default-src 'self';
+    script-src 'self' https://www.gstatic.com;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    img-src 'self' https://firebasestorage.googleapis.com;
+    frame-ancestors 'none';
+  ```
 
-### 6.2 Security Headers
-- In `next.config.js` (or a custom server), add these headers:
-  - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
-  - `X-Content-Type-Options: nosniff`
-  - `X-Frame-Options: DENY`
-  - `Referrer-Policy: no-referrer-when-downgrade`
-  - `Content-Security-Policy`: restrict script/style/src to self and trusted CDNs.
+### 6.2 Additional Security Headers
+• Strict-Transport-Security: `max-age=63072000; includeSubDomains; preload`  
+• X-Content-Type-Options: `nosniff`  
+• X-Frame-Options: `DENY`  
+• Referrer-Policy: `no-referrer-when-downgrade`  
 
 ### 6.3 Secure Cookies
-- Set `Secure`, `HttpOnly`, `SameSite=Strict` on all cookies. Avoid storing sensitive data in `localStorage`.
-
-### 6.4 Prevent XSS
-- Escape or encode all user-supplied data in React templates. Avoid `dangerouslySetInnerHTML` unless content is sanitized.
+• Set `HttpOnly`, `Secure`, and `SameSite=Strict` on all session cookies.  
 
 ---
 
-## 7. Infrastructure & Configuration Management
+## 7. Infrastructure & Deployment
 
-- Harden your hosting environment (e.g., Vercel/Netlify) by disabling unnecessary endpoints (GraphQL/GraphiQL playgrounds in production).
-- Rotate secrets and API keys regularly via your secrets manager.
-- Maintain minimal privileges: e.g., database accounts should only have read/write on required tables.
-- Keep Node.js, Next.js, and all system packages up to date.
-
----
-
-## 8. Dependency Management
-
-- Commit and maintain `package-lock.json` to guarantee reproducible builds.
-- Integrate a vulnerability scanner (e.g., GitHub Dependabot, Snyk) to monitor and alert on CVEs in dependencies.
-- Trim unused packages; each added library increases the attack surface.
+• Disable source-map and debug flags in production builds.  
+• Host on Vercel with automatic TLS provisioning and CDN distribution.  
+• Enable Vercel Environment Protection: separate variables for `development`, `preview`, and `production`.  
+• Perform regular dependency scans (e.g., GitHub Dependabot or Snyk) and apply critical patches immediately.  
 
 ---
 
-Adherence to these guidelines will ensure that **codeguide-starter** remains secure, maintainable, and resilient as it evolves. Regularly review and update this document to reflect new threats and best practices.
+## 8. Firebase Security Rules
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/entries/{entryId} {
+      allow read, write: if request.auth.uid == userId;
+    }
+  }
+}
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{userId}/{allPaths=**} {
+      allow read, write: if request.auth.uid == userId;
+    }
+  }
+}
+```
+
+Review and test these rules thoroughly in the Firebase console’s emulator before deploying to production.
+
+---
+
+## 9. Continuous Testing & Monitoring
+
+• Implement end-to-end tests (Playwright / Cypress) to cover login, file uploads, and permission enforcement.  
+• Monitor errors and performance with a SaaS like Sentry or Datadog; redact PII in logs.  
+• Schedule periodic security reviews and penetration tests, focusing on file upload endpoints and Firebase rules.
+
+---
+
+By following these guidelines, the Child Growth Journal will maintain a robust security posture—protecting both parent and child data throughout the entire application lifecycle.

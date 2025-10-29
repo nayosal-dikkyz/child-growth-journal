@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
@@ -64,6 +64,7 @@
     "dotenv": "^17.2.1",
     "drizzle-orm": "^0.44.5",
     "embla-carousel-react": "^8.6.0",
+    "firebase": "^12.4.0",
     "input-otp": "^1.4.2",
     "lucide-react": "^0.541.0",
     "next": "15.5.0",
@@ -82,7 +83,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4",
+    "@tailwindcss/postcss": "^4.1.16",
     "@types/node": "^20",
     "@types/pg": "^8.15.5",
     "@types/react": "^19",
