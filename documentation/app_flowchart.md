@@ -1,14 +1,21 @@
 flowchart TD
-  Start[Landing Page]
-  SignUpPage[Sign Up Page]
-  SignInPage[Sign In Page]
-  AuthAPI[Authentication API Endpoint]
-  DashboardPage[Dashboard Page]
-  Start -->|Select Sign Up| SignUpPage
-  Start -->|Select Sign In| SignInPage
-  SignUpPage -->|Submit Credentials| AuthAPI
-  SignInPage -->|Submit Credentials| AuthAPI
-  AuthAPI -->|Success| DashboardPage
-  AuthAPI -->|Error| SignUpPage
-  AuthAPI -->|Error| SignInPage
-  DashboardPage -->|Click Logout| Start
+    A[Start] --> B{User Logged In?}
+    B -->|Yes| C[Dashboard]
+    B -->|No| D[Sign In or Sign Up]
+    D --> E[Sign In]
+    D --> F[Sign Up]
+    E --> B
+    F --> B
+    C --> G[Add Journal Entry]
+    G --> H[Entry Form]
+    H --> I[Select Photo or Video]
+    I --> J[Submit Entry]
+    J --> K[API Upload Route]
+    K --> L[Upload to Firebase Storage]
+    K --> M[Save Metadata to Firestore]
+    L --> C
+    M --> C
+    C --> N[View Entries]
+    N --> C
+    C --> O[Sign Out]
+    O --> B
